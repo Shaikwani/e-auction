@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auction Detail | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/auctions.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">← All Auctions</a>
+    <div id="nav-auth" class="d-flex gap-1 align-center">
+      <a href="/pages/login.html" class="nav-link">Login</a>
+      <a href="/pages/register.html" class="btn-nav">Register</a>
+    </div>
+    <div id="nav-user" class="hidden d-flex gap-1 align-center">
+      <a href="/pages/user-bids.html" class="nav-link">My Bids</a>
+      <a href="/pages/user-notifications.html" class="nav-link">Notifications <span id="notif-badge" class="nav-badge hidden">0</span></a>
+      <a href="/pages/user-profile.html" class="nav-link" id="nav-username"></a>
+      <button onclick="logout()" class="nav-link">Logout</button>
+    </div>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+
+<div class="container page" id="page-content">
+  <div class="spinner"></div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const auctionId = new URLSearchParams(window.location.search).get('id');
+let auctionData = null;
+let currentUser = null;
+
+async function init() {
+  currentUser = await getUser();
+  if (currentUser) {
+    document.getElementById('nav-auth').classList.add('hidden');
+    document.getElementById('nav-user').classList.remove('hidden');
+    document.getElementById('nav-username').textContent = currentUser.name.split(' ')[0];
+    try {
+      const { count } = await API.get('/api/user/notifications/count');
+      if (count > 0) { const b = document.getElementById('notif-badge'); b.textContent = count; b.classList.remove('hidden'); }
+    } catch(e) {}
+  }
+  if (!auctionId) { window.location.href = '/pages/auctions.html'; return; }
+  await loadDetail();
+}
+
+async function loadDetail() {
+  const data = await API.get(`/api/auctions/${auctionId}`);
+  if (data.error) { window.location.href = '/pages/auctions.html'; return; }
+  auctionData = data;
+  renderPage(data);
+}
+
+function renderPage({ auction, bids, isWatching, userBid }) {
+  const a = auction;
+  const statusLabel = a.status === 'active' ? '🟢 Live Auction' : a.status === 'scheduled' ? '🕐 Upcoming' : '⏹ Ended';
+  const minNext = (parseFloat(a.current_price) + parseFloat(a.min_increment)).toFixed(2);
+
+  // Images
+  const imgs = [a.image1, a.image2, a.image3].filter(Boolean);
+  const mainImg = imgs.length ? `<img src="${imgs[0]}" class="img-main" id="mainImg" alt="${a.title}">` :
+    `<div style="height:280px;background:var(--surface2);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:64px;margin-bottom:1rem">📦</div>`;
+  const thumbs = imgs.length > 1 ? `<div class="img-gallery">${imgs.map(i => `<img src="${i}" onclick="document.getElementById('mainImg').src='${i}'" alt="">`).join('')}</div>` : '';
+
+  // Bid history
+  const bidRows = bids.length ? bids.map((b, i) => {
+    const isMe = currentUser && b.user_id === currentUser.id;
+    const name = isMe ? '<strong style="color:var(--primary)">You</strong>' : b.bidder_name.split(' ')[0] + '***';
+    const top = i === 0 ? '<span style="font-size:11px;color:var(--success);margin-left:6px">▲ Highest</span>' : '';
+    return `<tr style="${i===0?'background:var(--surface2)':''}">
+      <td style="font-size:13px;color:var(--text3)">${i+1}</td>
+      <td>${name}${top}</td>
+      <td class="fw-600 ${i===0?'text-accent':''}">${formatCurrency(b.amount)}</td>
+      <td style="font-size:12px;color:var(--text3)">${formatDateTime(b.bid_time)}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text3)">No bids yet. Be the first!</td></tr>`;
+
+  // Timer / status
+  let timerHtml = '';
+  if (a.status === 'active') {
+    timerHtml = `<div style="text-align:center;margin-bottom:1rem;padding:1rem;background:var(--surface2);border-radius:var(--radius);border:2px dashed var(--border)">
+      <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px">Auction ends in</div>
+      <div id="detail-timer" style="font-size:2rem;font-weight:700;color:var(--danger);letter-spacing:2px">--:--:--</div>
+      <div style="font-size:12px;color:var(--text3)">${formatDateTime(a.end_time)}</div>
+    </div>`;
+  } else if (a.status === 'scheduled') {
+    timerHtml = `<div style="text-align:center;margin-bottom:1rem;padding:1rem;background:var(--surface2);border-radius:var(--radius)">
+      <div style="font-size:12px;color:var(--text3)">Starts on</div>
+      <div style="font-size:1.2rem;font-weight:700;color:var(--primary)">${formatDateTime(a.start_time)}</div>
+    </div>`;
+  }
+
+  // Bid form
+  let bidFormHtml = '';
+  if (a.status === 'active') {
+    if (!currentUser) {
+      bidFormHtml = `<div style="text-align:center;margin-top:1rem">
+        <a href="/pages/login.html" class="btn btn-primary btn-block btn-lg">Login to Place a Bid</a>
+        <p style="font-size:13px;color:var(--text3);margin-top:8px">No account? <a href="/pages/register.html" class="auth-link">Register</a></p>
+      </div>`;
+    } else if (currentUser.role !== 'user') {
+      bidFormHtml = `<div class="alert alert-warning" style="margin-top:1rem;font-size:13px">Only registered users can place bids.</div>`;
+    } else {
+      bidFormHtml = `<div style="margin-top:1rem">
+        ${userBid ? `<div style="font-size:13px;color:var(--text2);margin-bottom:0.8rem">Your current highest bid: <strong class="text-accent">${formatCurrency(userBid)}</strong></div>` : ''}
+        <div class="form-group">
+          <label class="form-label">Your Bid Amount (₹)</label>
+          <input type="number" id="bidAmount" class="form-control" placeholder="Min ₹${minNext}" min="${minNext}" step="1" style="font-size:1.1rem;padding:11px 14px">
+        </div>
+        <button onclick="placeBid()" class="btn btn-accent btn-block btn-lg">Place Bid →</button>
+        <p style="font-size:12px;color:var(--text3);text-align:center;margin-top:8px">Bids are binding. You must pay if you win.</p>
+      </div>`;
+    }
+  }
+  if (a.status === 'ended' && currentUser && a.winner_id === currentUser.id) {
+    bidFormHtml += `<a href="/pages/user-won.html" class="btn btn-primary btn-block" style="margin-top:1rem">Complete Payment →</a>`;
+  }
+
+  // Winner
+  let winnerHtml = '';
+  if (a.status === 'ended' && a.winner_name) {
+    const isMe = currentUser && a.winner_id === currentUser.id;
+    winnerHtml = `<div class="alert alert-success" style="text-align:center;margin-top:1rem">
+      🏆 <strong>${isMe ? 'You won this auction!' : a.winner_name + ' won'}</strong>
+      <div style="font-size:13px;margin-top:4px">Winning Bid: ${formatCurrency(a.winning_bid)}</div>
+    </div>`;
+  } else if (a.status === 'ended' && !a.winner_name) {
+    winnerHtml = `<div class="alert alert-warning" style="text-align:center;margin-top:1rem">No bids were placed. Auction closed.</div>`;
+  }
+
+  document.getElementById('page-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:2rem;align-items:start">
+      <div>
+        ${mainImg}${thumbs}
+        <div class="card">
+          <div class="card-header"><span class="card-title">Item Description</span></div>
+          <div class="card-body">
+            <p style="color:var(--text2);line-height:1.8">${a.description}</p>
+            <hr class="divider">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:14px">
+              <div><span style="color:var(--text3);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Category</span><strong>${a.category_name||'Uncategorized'}</strong></div>
+              <div><span style="color:var(--text3);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Condition</span><span class="badge condition-${a.condition_status}">${a.condition_status}</span></div>
+              <div><span style="color:var(--text3);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Department</span><strong>${a.department||a.hod_name}</strong></div>
+              <div><span style="color:var(--text3);display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Base Price</span><strong>${formatCurrency(a.base_price)}</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1.5rem">
+          <div class="card-header"><span class="card-title">Bid History (${bids.length})</span></div>
+          <div class="table-wrap">
+            <table class="table"><thead><tr><th>#</th><th>Bidder</th><th>Amount</th><th>Time</th></tr></thead>
+            <tbody>${bidRows}</tbody></table>
+          </div>
+        </div>
+      </div>
+      <div style="position:sticky;top:80px">
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+              <span class="badge status-${a.status}" style="font-size:13px;padding:5px 14px">${statusLabel}</span>
+              ${currentUser ? `<button onclick="toggleWatch()" id="watch-btn" class="btn btn-sm ${isWatching?'btn-accent':'btn-outline'}">${isWatching?'★ Watching':'☆ Watch'}</button>` : ''}
+            </div>
+            ${timerHtml}
+            <div class="bid-box">
+              <div class="bid-label">${a.status==='ended'?'Final Winning Bid':'Current Highest Bid'}</div>
+              <div class="bid-current">${formatCurrency(a.current_price)}</div>
+              <div style="font-size:12px;color:var(--text3);margin-top:4px">Min next bid: <strong>₹${minNext}</strong></div>
+            </div>
+            ${winnerHtml}
+            ${bidFormHtml}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Auction Details</span></div>
+          <div class="card-body">
+            <table style="width:100%;font-size:13px">
+              <tr><td style="color:var(--text3);padding:5px 0">Auction ID</td><td class="fw-600">#${a.id}</td></tr>
+              <tr><td style="color:var(--text3);padding:5px 0">Start Time</td><td>${formatDateTime(a.start_time)}</td></tr>
+              <tr><td style="color:var(--text3);padding:5px 0">End Time</td><td>${formatDateTime(a.end_time)}</td></tr>
+              <tr><td style="color:var(--text3);padding:5px 0">Min Increment</td><td>${formatCurrency(a.min_increment)}</td></tr>
+              <tr><td style="color:var(--text3);padding:5px 0">Total Bids</td><td class="fw-600">${bids.length}</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  if (a.status === 'active') startCountdown(a.end_time, 'detail-timer');
+}
+
+async function placeBid() {
+  const amount = document.getElementById('bidAmount').value;
+  if (!amount) { showToast('Please enter a bid amount', 'error'); return; }
+  const data = await API.post(`/api/auctions/${auctionId}/bid`, { amount: parseFloat(amount) });
+  if (data.success) { showToast(data.message, 'success'); setTimeout(() => loadDetail().then(() => renderPage(auctionData)), 300); }
+  else showToast(data.error, 'error');
+}
+
+async function toggleWatch() {
+  const data = await API.post(`/api/auctions/${auctionId}/watch`, {});
+  const btn = document.getElementById('watch-btn');
+  if (data.watching) { btn.textContent = '★ Watching'; btn.className = 'btn btn-sm btn-accent'; showToast('Added to watchlist', 'success'); }
+  else { btn.textContent = '☆ Watch'; btn.className = 'btn btn-sm btn-outline'; showToast('Removed from watchlist', 'info'); }
+}
+
+init();
+</script>
+</body>
+</html>

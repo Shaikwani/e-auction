@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/admin-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span> <span style="font-size:12px;opacity:0.7">Admin</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">View Site</a>
+    <button onclick="logout()" class="nav-link">Logout</button>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a href="/pages/admin-dashboard.html" class="sidebar-link active">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Management</div>
+      <a href="/pages/admin-hods.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg> HOD Requests
+      </a>
+      <a href="/pages/admin-items.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> Item Verification
+      </a>
+      <a href="/pages/admin-auctions.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Auctions
+      </a>
+      <a href="/pages/admin-users.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg> Users
+      </a>
+      <a href="/pages/admin-payments.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg> Payments
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <button onclick="logout()" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle" id="welcome-sub">Welcome back!</p>
+      </div>
+      <button onclick="syncAuctions()" class="btn btn-outline btn-sm">↻ Sync Auctions</button>
+    </div>
+
+    <div class="stats-grid" id="stats-grid"><div class="spinner"></div></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent Item Submissions</span><a href="/pages/admin-items.html" class="btn btn-sm btn-outline">View All</a></div>
+        <div class="table-wrap"><table class="table" id="items-table">
+          <thead><tr><th>Item</th><th>Department</th><th>Price</th><th>Status</th></tr></thead>
+          <tbody id="items-tbody"><tr><td colspan="4"><div class="spinner"></div></td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent Bids</span><a href="/pages/admin-auctions.html" class="btn btn-sm btn-outline">View Auctions</a></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Item</th><th>Bidder</th><th>Amount</th></tr></thead>
+          <tbody id="bids-tbody"><tr><td colspan="3"><div class="spinner"></div></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div id="pending-hod-alert"></div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  const user = await requireAuth('admin');
+  if (!user) return;
+  document.getElementById('welcome-sub').textContent = `Welcome back, ${user.name}. Here's what's happening.`;
+  const data = await API.get('/api/admin/dashboard');
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card primary"><div class="stat-label">Registered Users</div><div class="stat-value">${data.totalUsers}</div></div>
+    <div class="stat-card accent"><div class="stat-label">Active HODs</div><div class="stat-value">${data.totalHods}</div>${data.pendingHods>0?`<div class="stat-sub text-danger">${data.pendingHods} pending</div>`:''}</div>
+    <div class="stat-card warning"><div class="stat-label">Pending Items</div><div class="stat-value">${data.pendingItems}</div></div>
+    <div class="stat-card success"><div class="stat-label">Active Auctions</div><div class="stat-value">${data.activeAuctions}</div></div>
+    <div class="stat-card primary"><div class="stat-label">Total Revenue</div><div class="stat-value" style="font-size:1.4rem">₹${Number(data.totalRevenue).toLocaleString('en-IN')}</div></div>`;
+
+  document.getElementById('items-tbody').innerHTML = data.recentItems.length
+    ? data.recentItems.map(i => `<tr>
+        <td><strong>${i.title.substring(0,28)}${i.title.length>28?'...':''}</strong><br><small class="text-muted">${i.hod_name}</small></td>
+        <td>${i.department||'—'}</td>
+        <td>₹${Number(i.base_price).toLocaleString('en-IN')}</td>
+        <td><span class="badge status-${i.admin_status}">${i.admin_status}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:2rem">No submissions yet</td></tr>';
+
+  document.getElementById('bids-tbody').innerHTML = data.recentBids.length
+    ? data.recentBids.map(b => `<tr>
+        <td>${b.title.substring(0,24)}...</td>
+        <td>${b.bidder}</td>
+        <td class="fw-600 text-accent">₹${Number(b.amount).toLocaleString('en-IN')}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:var(--text3);padding:2rem">No bids yet</td></tr>';
+
+  if (data.pendingHods > 0) {
+    document.getElementById('pending-hod-alert').innerHTML = `<div class="alert alert-warning" style="margin-top:1.5rem">
+      ⚠ <strong>${data.pendingHods} HOD(s)</strong> waiting for approval.
+      <a href="/pages/admin-hods.html" style="color:inherit;font-weight:600;margin-left:8px">Review Now →</a>
+    </div>`;
+  }
+}
+
+async function syncAuctions() {
+  await API.post('/api/admin/auctions/sync', {});
+  showToast('Auction statuses synced!', 'success');
+  setTimeout(init, 500);
+}
+
+init();
+</script>
+</body>
+</html>

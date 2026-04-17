@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HOD Dashboard | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/hod-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span> <span style="font-size:12px;opacity:0.7">HOD</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">View Auctions</a>
+    <button onclick="logout()" class="nav-link">Logout</button>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">HOD Panel</div>
+      <a href="/pages/hod-dashboard.html" class="sidebar-link active">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard
+      </a>
+      <a href="/pages/hod-item-form.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Submit New Item
+      </a>
+      <a href="/pages/hod-items.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg> My Items
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <a href="/pages/auctions.html" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg> View Auctions
+      </a>
+      <button onclick="logout()" class="sidebar-link">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">HOD Dashboard</h1>
+        <p class="page-subtitle" id="hod-subtitle">Welcome back!</p>
+      </div>
+      <a href="/pages/hod-item-form.html" class="btn btn-accent">+ Submit New Item</a>
+    </div>
+
+    <div class="stats-grid" id="stats-grid"><div class="spinner"></div></div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">My Recent Submissions</span>
+        <a href="/pages/hod-items.html" class="btn btn-sm btn-outline">View All</a>
+      </div>
+      <div id="items-content"><div class="spinner"></div></div>
+    </div>
+
+    <div style="margin-top:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem">
+      <h3 style="color:var(--primary);font-size:1rem;margin-bottom:1rem">📋 How it works</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;font-size:13px;color:var(--text2)">
+        <div><strong style="color:var(--primary)">1. Submit Item</strong><br>Fill the form with details, condition, images and base price</div>
+        <div><strong style="color:var(--primary)">2. Admin Review</strong><br>Admin verifies and approves or rejects your submission</div>
+        <div><strong style="color:var(--primary)">3. Auction Scheduled</strong><br>Admin sets the start & end time for the auction</div>
+        <div><strong style="color:var(--primary)">4. Bidding & Winner</strong><br>Users bid; highest bid wins when auction ends</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  const user = await requireAuth('hod');
+  if (!user) return;
+  document.getElementById('hod-subtitle').textContent = `${user.name} · ${user.department||''} Department`;
+  const data = await API.get('/api/hod/dashboard');
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card primary"><div class="stat-label">Total Submitted</div><div class="stat-value">${data.totalItems}</div></div>
+    <div class="stat-card warning"><div class="stat-label">Pending Review</div><div class="stat-value">${data.pendingItems}</div><div class="stat-sub">Awaiting admin approval</div></div>
+    <div class="stat-card success"><div class="stat-label">Approved</div><div class="stat-value">${data.approvedItems}</div><div class="stat-sub">Ready for auction</div></div>
+    <div class="stat-card accent"><div class="stat-label">In Auction</div><div class="stat-value">${data.auctionedItems}</div></div>`;
+
+  if (!data.recentItems.length) {
+    document.getElementById('items-content').innerHTML = `<div class="empty-state" style="padding:3rem">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+      <p>No items submitted yet.</p><a href="/pages/hod-item-form.html" class="btn btn-accent">Submit Your First Item</a></div>`;
+    return;
+  }
+
+  document.getElementById('items-content').innerHTML = `<div class="table-wrap"><table class="table">
+    <thead><tr><th>Item</th><th>Category</th><th>Base Price</th><th>Admin Status</th><th>Auction</th><th>Action</th></tr></thead>
+    <tbody>${data.recentItems.map(item => `<tr>
+      <td><div class="d-flex align-center gap-1">
+        ${item.image1 ? `<img src="${item.image1}" style="width:44px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">` : `<div style="width:44px;height:38px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px">📦</div>`}
+        <div><strong>${item.title.substring(0,32)}${item.title.length>32?'...':''}</strong><br>
+        <span class="badge condition-${item.condition_status}" style="margin-top:2px">${item.condition_status}</span></div>
+      </div></td>
+      <td style="font-size:13px">${item.category_name||'—'}</td>
+      <td class="fw-600">₹${Number(item.base_price).toLocaleString('en-IN')}</td>
+      <td><span class="badge status-${item.admin_status}">${item.admin_status}</span></td>
+      <td>${item.auction_status ? `<span class="badge status-${item.auction_status}">${item.auction_status}</span>${item.current_price?`<br><small style="color:var(--text3)">₹${Number(item.current_price).toLocaleString('en-IN')}</small>`:''}` : '—'}</td>
+      <td>${item.admin_status==='pending' ? `<a href="/pages/hod-item-form.html?id=${item.id}" class="btn btn-outline btn-sm">Edit</a>` : (item.auction_id ? `<a href="/pages/auction-detail.html?id=${item.auction_id}" class="btn btn-outline btn-sm">View</a>` : '—')}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+init();
+</script>
+</body>
+</html>

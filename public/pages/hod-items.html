@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Items | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/hod-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav"><button onclick="logout()" class="nav-link">Logout</button></nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">HOD Panel</div>
+      <a href="/pages/hod-dashboard.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard</a>
+      <a href="/pages/hod-item-form.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Submit New Item</a>
+      <a href="/pages/hod-items.html" class="sidebar-link active"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg> My Items</a>
+    </div>
+    <div class="sidebar-section"><button onclick="logout()" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout</button></div>
+  </div>
+  <div class="main-content">
+    <div class="page-header">
+      <div><h1 class="page-title">My Submitted Items</h1><p class="page-subtitle">All items submitted by you for auction</p></div>
+      <a href="/pages/hod-item-form.html" class="btn btn-accent">+ Submit New Item</a>
+    </div>
+    <div id="content"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  await requireAuth('hod');
+  const items = await API.get('/api/hod/items');
+  const el = document.getElementById('content');
+  if (!items.length) {
+    el.innerHTML = `<div class="card"><div class="empty-state" style="padding:3rem">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+      <p>No items submitted yet.</p><a href="/pages/hod-item-form.html" class="btn btn-accent">Submit Your First Item</a></div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Item</th><th>Category</th><th>Condition</th><th>Base Price</th><th>Admin Review</th><th>Auction</th><th>Actions</th></tr></thead>
+    <tbody>${items.map(item => `<tr>
+      <td><div class="d-flex align-center gap-1">
+        ${item.image1 ? `<img src="${item.image1}" style="width:52px;height:44px;object-fit:cover;border-radius:7px;border:1px solid var(--border)">` : `<div style="width:52px;height:44px;background:var(--surface2);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>`}
+        <div>
+          <strong>${item.title.substring(0,36)}${item.title.length>36?'...':''}</strong>
+          <div style="font-size:12px;color:var(--text3)">Qty: ${item.quantity} · ${new Date(item.created_at).toLocaleDateString('en-IN')}</div>
+        </div>
+      </div></td>
+      <td style="font-size:13px">${item.category_name||'—'}</td>
+      <td><span class="badge condition-${item.condition_status}">${item.condition_status}</span></td>
+      <td class="fw-600">₹${Number(item.base_price).toLocaleString('en-IN')}</td>
+      <td>
+        <span class="badge status-${item.admin_status}">${item.admin_status}</span>
+        ${item.admin_note && item.admin_status==='rejected' ? `<div style="font-size:11px;color:var(--danger);margin-top:3px;max-width:140px">${item.admin_note}</div>` : ''}
+      </td>
+      <td>
+        ${item.auction_status
+          ? `<span class="badge status-${item.auction_status}">${item.auction_status}</span>${item.current_price?`<br><small style="color:var(--text3)">₹${Number(item.current_price).toLocaleString('en-IN')}</small>`:''}`
+          : item.admin_status==='approved'
+          ? `<span style="font-size:12px;color:var(--warning)">⏳ Awaiting schedule</span>`
+          : '—'}
+      </td>
+      <td><div class="d-flex gap-1" style="flex-direction:column">
+        ${item.admin_status==='pending' ? `<a href="/pages/hod-item-form.html?id=${item.id}" class="btn btn-outline btn-sm">Edit</a>
+        <button onclick="deleteItem(${item.id})" class="btn btn-danger btn-sm">Delete</button>` : ''}
+        ${item.auction_id ? `<a href="/pages/auction-detail.html?id=${item.auction_id}" class="btn btn-outline btn-sm">View Auction</a>` : ''}
+      </div></td>
+    </tr>`).join('')}</tbody></table></div></div>`;
+}
+
+async function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  const r = await API.delete(`/api/hod/items/${id}`);
+  if (r.success) { showToast('Item deleted.', 'info'); init(); }
+  else showToast(r.error || 'Cannot delete', 'error');
+}
+init();
+</script>
+</body>
+</html>

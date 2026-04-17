@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Auctions | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="/pages/auctions.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none">
+      <rect width="40" height="40" rx="8" fill="#E8872A"/>
+      <path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/>
+      <circle cx="20" cy="22" r="5" fill="#1B3A6B"/>
+      <rect x="17" y="28" width="6" height="4" rx="1" fill="white"/>
+    </svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav" id="main-nav">
+    <a href="/pages/auctions.html" class="nav-link">Auctions</a>
+    <div id="nav-guest">
+      <a href="/pages/login.html" class="nav-link">Login</a>
+      <a href="/pages/register.html" class="btn-nav">Register</a>
+    </div>
+    <div id="nav-user" class="hidden d-flex gap-1 align-center">
+      <a href="/pages/user-watchlist.html" class="nav-link">Watchlist</a>
+      <a href="/pages/user-bids.html" class="nav-link">My Bids</a>
+      <a href="/pages/user-notifications.html" class="nav-link" id="notif-link">
+        Notifications <span id="notif-badge" class="nav-badge hidden">0</span>
+      </a>
+      <a href="/pages/user-profile.html" class="nav-link" id="nav-username"></a>
+      <button onclick="logout()" class="nav-link">Logout</button>
+    </div>
+  </nav>
+</nav>
+
+<div id="toast-container" class="toast-container"></div>
+
+<div class="container page">
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,var(--primary) 60%,var(--primary-light));border-radius:var(--radius-lg);padding:2.5rem 2rem;margin-bottom:2rem;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+    <div>
+      <h1 style="font-family:'DM Serif Display',serif;font-size:2.2rem;margin-bottom:0.4rem">College Asset Auctions</h1>
+      <p style="color:rgba(255,255,255,0.75);font-size:15px">Browse and bid on verified items from college departments</p>
+    </div>
+    <div id="hero-btns">
+      <a href="/pages/register.html" class="btn btn-accent btn-lg">Register to Bid</a>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="form-group">
+      <label class="form-label">Search</label>
+      <input type="text" id="searchInput" class="form-control" placeholder="Search items...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select id="categoryFilter" class="form-control">
+        <option value="">All Categories</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select id="statusFilter" class="form-control">
+        <option value="">All</option>
+        <option value="active">Active</option>
+        <option value="scheduled">Upcoming</option>
+        <option value="ended">Ended</option>
+      </select>
+    </div>
+    <div class="form-group" style="min-width:auto">
+      <label class="form-label">&nbsp;</label>
+      <button onclick="loadAuctions()" class="btn btn-primary">Filter</button>
+    </div>
+    <div class="form-group" style="min-width:auto">
+      <label class="form-label">&nbsp;</label>
+      <button onclick="clearFilters()" class="btn btn-outline">Clear</button>
+    </div>
+  </div>
+
+  <!-- Status Pills -->
+  <div class="d-flex gap-1 mb-2 flex-wrap">
+    <button onclick="setStatus('')" class="btn btn-sm status-pill" data-status="">All</button>
+    <button onclick="setStatus('active')" class="btn btn-sm status-pill" data-status="active">🟢 Active Now</button>
+    <button onclick="setStatus('scheduled')" class="btn btn-sm status-pill" data-status="scheduled">🕐 Upcoming</button>
+    <button onclick="setStatus('ended')" class="btn btn-sm status-pill" data-status="ended">⏹ Ended</button>
+  </div>
+
+  <p id="result-count" style="color:var(--text3);font-size:13px;margin-bottom:1rem"></p>
+
+  <!-- Auction Grid -->
+  <div id="auction-grid" class="auction-grid">
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+let categories = [];
+let currentStatus = '';
+
+async function init() {
+  const user = await getUser();
+  if (user) {
+    document.getElementById('nav-guest').classList.add('hidden');
+    document.getElementById('nav-user').classList.remove('hidden');
+    document.getElementById('nav-username').textContent = user.name.split(' ')[0];
+    document.getElementById('hero-btns').innerHTML = '';
+    // Notification badge
+    try {
+      const { count } = await API.get('/api/user/notifications/count');
+      if (count > 0) {
+        const badge = document.getElementById('notif-badge');
+        badge.textContent = count; badge.classList.remove('hidden');
+      }
+    } catch(e){}
+  }
+  await loadAuctions();
+}
+
+async function loadAuctions() {
+  const search = document.getElementById('searchInput').value;
+  const category = document.getElementById('categoryFilter').value;
+  const status = document.getElementById('statusFilter').value || currentStatus;
+  const params = new URLSearchParams();
+  if (search) params.set('search', search);
+  if (category) params.set('category', category);
+  if (status) params.set('status', status);
+
+  const data = await API.get('/api/auctions?' + params.toString());
+  categories = data.categories;
+
+  // Populate category filter
+  const sel = document.getElementById('categoryFilter');
+  if (sel.options.length === 1) {
+    categories.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+  }
+
+  // Update status pills
+  document.querySelectorAll('.status-pill').forEach(btn => {
+    btn.className = 'btn btn-sm status-pill ' + (btn.dataset.status === (status||currentStatus) ? 'btn-primary' : 'btn-outline');
+  });
+
+  document.getElementById('result-count').textContent = `${data.auctions.length} auction(s) found`;
+  renderAuctions(data.auctions);
+}
+
+function setStatus(s) {
+  currentStatus = s;
+  document.getElementById('statusFilter').value = s;
+  loadAuctions();
+}
+
+function clearFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('categoryFilter').value = '';
+  document.getElementById('statusFilter').value = '';
+  currentStatus = '';
+  loadAuctions();
+}
+
+function renderAuctions(auctions) {
+  const grid = document.getElementById('auction-grid');
+  if (!auctions.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <p>No auctions found. Try adjusting filters.</p></div>`;
+    return;
+  }
+  grid.innerHTML = auctions.map(a => {
+    const imgHtml = a.image1
+      ? `<img src="${a.image1}" alt="${a.title}" style="width:100%;height:100%;object-fit:cover">`
+      : `<div class="auction-img-placeholder"><svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="opacity:0.4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg><span>No image</span></div>`;
+    const statusLabel = a.status === 'active' ? '🟢 Live' : a.status === 'scheduled' ? '🕐 Upcoming' : '⏹ Ended';
+    const btnLabel = a.status === 'active' ? 'Bid Now' : a.status === 'scheduled' ? 'View Details' : 'View Result';
+    const timerHtml = a.status === 'active'
+      ? `<div style="color:var(--danger);font-size:12px" id="timer-${a.id}">Loading...</div>`
+      : a.status === 'scheduled'
+      ? `<div style="color:var(--warning);font-size:12px">Starts ${formatDate(a.start_time)}</div>`
+      : `<div style="color:var(--text3);font-size:12px">Ended ${formatDate(a.end_time)}</div>`;
+    return `<div class="auction-card" onclick="window.location.href='/pages/auction-detail.html?id=${a.id}'">
+      <div class="auction-img-wrap">
+        ${imgHtml}
+        <span class="status-badge status-${a.status}">${statusLabel}</span>
+      </div>
+      <div class="auction-body">
+        <div class="auction-category">${a.category_name || 'Uncategorized'} · ${a.department || ''}</div>
+        <div class="auction-title">${a.title}</div>
+        <div class="auction-price-row">
+          <div><div class="auction-price-label">${a.status === 'ended' ? 'Final Bid' : 'Current Bid'}</div>
+          <div class="auction-price">${formatCurrency(a.current_price)}</div></div>
+          ${timerHtml}
+        </div>
+      </div>
+      <div class="auction-footer">
+        <button class="btn btn-primary btn-block" onclick="event.stopPropagation();window.location.href='/pages/auction-detail.html?id=${a.id}'">${btnLabel}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Start countdowns
+  auctions.filter(a => a.status === 'active').forEach(a => startCountdown(a.end_time, `timer-${a.id}`));
+}
+
+// Enter key on search
+document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') loadAuctions(); });
+
+init();
+</script>
+</body>
+</html>

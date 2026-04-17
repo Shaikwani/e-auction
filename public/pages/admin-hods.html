@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HOD Management | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/admin-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav"><button onclick="logout()" class="nav-link">Logout</button></nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a href="/pages/admin-dashboard.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Management</div>
+      <a href="/pages/admin-hods.html" class="sidebar-link active"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg> HOD Requests</a>
+      <a href="/pages/admin-items.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> Item Verification</a>
+      <a href="/pages/admin-auctions.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Auctions</a>
+      <a href="/pages/admin-users.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg> Users</a>
+      <a href="/pages/admin-payments.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg> Payments</a>
+    </div>
+    <div class="sidebar-section"><button onclick="logout()" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout</button></div>
+  </div>
+  <div class="main-content">
+    <div class="page-header"><div><h1 class="page-title">HOD Management</h1><p class="page-subtitle">Review and approve Head of Department registrations</p></div></div>
+    <div id="content"><div class="spinner"></div></div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  await requireAuth('admin');
+  const hods = await API.get('/api/admin/hods');
+  const pending = hods.filter(h => h.status === 'pending' && !h.hod_approved);
+  const approved = hods.filter(h => h.hod_approved && h.status === 'active');
+  const rejected = hods.filter(h => h.status === 'banned');
+
+  const row = (h, actions) => `<tr>
+    <td><strong>${h.name}</strong></td><td>${h.department||'—'}</td>
+    <td><code>${h.employee_id||'—'}</code></td><td>${h.email}</td><td>${h.phone||'—'}</td>
+    <td style="font-size:12px;color:var(--text3)">${new Date(h.created_at).toLocaleDateString('en-IN')}</td>
+    <td>${actions}</td></tr>`;
+
+  let html = '';
+  if (pending.length) html += `<div class="card"><div class="card-header"><span class="card-title">⏳ Pending Approval (${pending.length})</span></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Dept</th><th>Emp ID</th><th>Email</th><th>Phone</th><th>Applied</th><th>Actions</th></tr></thead>
+    <tbody>${pending.map(h => row(h, `<div class="d-flex gap-1">
+      <button onclick="approve(${h.id})" class="btn btn-success btn-sm">✓ Approve</button>
+      <button onclick="reject(${h.id})" class="btn btn-danger btn-sm">✕ Reject</button>
+    </div>`)).join('')}</tbody></table></div></div>`;
+
+  html += `<div class="card"><div class="card-header"><span class="card-title">✓ Approved HODs (${approved.length})</span></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Dept</th><th>Emp ID</th><th>Email</th><th>Phone</th><th>Joined</th><th>Action</th></tr></thead>
+    <tbody>${approved.length ? approved.map(h => row(h, `<button onclick="reject(${h.id})" class="btn btn-danger btn-sm">Revoke</button>`)).join('') :
+    '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text3)">No approved HODs</td></tr>'}</tbody></table></div></div>`;
+
+  document.getElementById('content').innerHTML = html;
+}
+
+async function approve(id) {
+  if (!confirm('Approve this HOD?')) return;
+  const r = await API.post(`/api/admin/hods/${id}/approve`, {});
+  if (r.success) { showToast('HOD approved!', 'success'); init(); } else showToast(r.error, 'error');
+}
+async function reject(id) {
+  if (!confirm('Reject/revoke this HOD?')) return;
+  const r = await API.post(`/api/admin/hods/${id}/reject`, {});
+  if (r.success) { showToast('HOD rejected.', 'info'); init(); } else showToast(r.error, 'error');
+}
+init();
+</script>
+</body>
+</html>

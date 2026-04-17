@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/admin-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav"><button onclick="logout()" class="nav-link">Logout</button></nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a href="/pages/admin-dashboard.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Management</div>
+      <a href="/pages/admin-hods.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg> HOD Requests</a>
+      <a href="/pages/admin-items.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> Item Verification</a>
+      <a href="/pages/admin-auctions.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Auctions</a>
+      <a href="/pages/admin-users.html" class="sidebar-link active"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg> Users</a>
+      <a href="/pages/admin-payments.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg> Payments</a>
+    </div>
+    <div class="sidebar-section"><button onclick="logout()" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout</button></div>
+  </div>
+  <div class="main-content">
+    <div class="page-header"><div><h1 class="page-title">User Management</h1><p class="page-subtitle">Manage registered users — ban or restore access</p></div></div>
+    <div class="card"><div class="table-wrap"><table class="table">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Registered</th><th>Action</th></tr></thead>
+      <tbody id="users-tbody"><tr><td colspan="6"><div class="spinner"></div></td></tr></tbody>
+    </table></div></div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  await requireAuth('admin');
+  const users = await API.get('/api/admin/users');
+  const tbody = document.getElementById('users-tbody');
+  if (!users.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2.5rem;color:var(--text3)">No users registered yet</td></tr>'; return; }
+  tbody.innerHTML = users.map(u => `<tr>
+    <td><strong>${u.name}</strong></td>
+    <td>${u.email}</td>
+    <td>${u.phone||'—'}</td>
+    <td><span class="badge ${u.status==='active'?'status-approved':'status-rejected'}">${u.status}</span></td>
+    <td style="font-size:12px;color:var(--text3)">${new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+    <td>${u.status==='active'
+      ? `<button onclick="banUser(${u.id})" class="btn btn-danger btn-sm">Ban</button>`
+      : `<button onclick="unbanUser(${u.id})" class="btn btn-success btn-sm">Unban</button>`}</td>
+  </tr>`).join('');
+}
+async function banUser(id) {
+  if (!confirm('Ban this user?')) return;
+  const r = await API.post(`/api/admin/users/${id}/ban`, {});
+  if (r.success) { showToast('User banned.', 'info'); init(); } else showToast(r.error, 'error');
+}
+async function unbanUser(id) {
+  const r = await API.post(`/api/admin/users/${id}/unban`, {});
+  if (r.success) { showToast('User unbanned.', 'success'); init(); } else showToast(r.error, 'error');
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CollegeAuct — College Asset Auction System</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #F4F6FA;
+      color: #1A2332;
+      overflow-x: hidden;
+    }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #1B3A6B 0%, #2B5AA0 60%, #1B3A6B 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* NAV */
+    .home-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2rem 4rem;
+      position: relative;
+      z-index: 10;
+    }
+    .home-nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .home-nav-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      color: #fff;
+    }
+    .home-nav-title span { color: #F5A851; }
+    .home-nav-links { display: flex; align-items: center; gap: 8px; }
+    .home-nav-link {
+      color: rgba(255,255,255,0.85);
+      text-decoration: none;
+      padding: 7px 16px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .home-nav-link:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .home-nav-btn {
+      background: #E8872A;
+      color: #fff;
+      padding: 8px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .home-nav-btn:hover { background: #F5A851; }
+    .home-nav-btn.outline {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.5);
+      color: #fff;
+    }
+    .home-nav-btn.outline:hover { background: rgba(255,255,255,0.1); }
+
+    /* HERO CONTENT */
+    .hero-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem;
+      text-align: center;
+      flex-direction: column;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(232,135,42,0.2);
+      border: 1px solid rgba(232,135,42,0.5);
+      color: #F5A851;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 4rem;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 1.2rem;
+      max-width: 700px;
+    }
+    .hero-title span { color: #F5A851; }
+    .hero-subtitle {
+      color: rgba(255,255,255,0.72);
+      font-size: 1.15rem;
+      max-width: 540px;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+    .hero-btns {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 3rem;
+    }
+    .hero-btn-primary {
+      background: #E8872A;
+      color: #fff;
+      padding: 14px 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(232,135,42,0.35);
+    }
+    .hero-btn-primary:hover { background: #F5A851; transform: translateY(-2px); }
+    .hero-btn-secondary {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 14px 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1.5px solid rgba(255,255,255,0.3);
+      transition: all 0.2s;
+    }
+    .hero-btn-secondary:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+
+    /* HERO STATS */
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat-value { font-size: 2rem; font-weight: 700; color: #fff; line-height: 1; }
+    .hero-stat-label { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+
+    /* HOW IT WORKS */
+    .section { padding: 5rem 4rem; }
+    .section-center { text-align: center; }
+    .section-badge {
+      display: inline-block;
+      background: #EEF1F7;
+      color: #1B3A6B;
+      padding: 5px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.5rem;
+      color: #1B3A6B;
+      margin-bottom: 0.8rem;
+    }
+    .section-sub {
+      color: #4A5568;
+      font-size: 1rem;
+      max-width: 520px;
+      margin: 0 auto 3rem;
+      line-height: 1.7;
+    }
+
+    /* STEPS */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .step-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      border: 1px solid #D8DEE8;
+      box-shadow: 0 2px 12px rgba(27,58,107,0.07);
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .step-card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px rgba(27,58,107,0.13); }
+    .step-num {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #1B3A6B, #2B5AA0);
+      color: #fff;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 0 auto 1.2rem;
+    }
+    .step-title { font-size: 1rem; font-weight: 600; color: #1B3A6B; margin-bottom: 0.6rem; }
+    .step-desc { font-size: 13px; color: #4A5568; line-height: 1.6; }
+
+    /* ROLES SECTION */
+    .roles-section {
+      background: #1B3A6B;
+      padding: 5rem 4rem;
+    }
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .role-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: background 0.2s;
+    }
+    .role-card:hover { background: rgba(255,255,255,0.13); }
+    .role-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .role-icon.admin { background: rgba(232,135,42,0.25); }
+    .role-icon.hod { background: rgba(46,125,82,0.25); }
+    .role-icon.user { background: rgba(43,90,160,0.35); }
+    .role-title { font-size: 1.1rem; font-weight: 600; color: #fff; margin-bottom: 0.6rem; }
+    .role-desc { font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.7; margin-bottom: 1.2rem; }
+    .role-feature { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
+    .role-feature::before { content: '✓'; color: #F5A851; font-weight: 700; flex-shrink: 0; }
+    .role-btn {
+      display: inline-block;
+      margin-top: 1.2rem;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      transition: background 0.2s;
+    }
+    .role-btn:hover { background: rgba(255,255,255,0.25); }
+
+    /* LIVE AUCTIONS PREVIEW */
+    .auctions-preview {
+      padding: 5rem 4rem;
+      background: #F4F6FA;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto 2rem;
+    }
+    .preview-card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #D8DEE8;
+      box-shadow: 0 2px 12px rgba(27,58,107,0.07);
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .preview-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(27,58,107,0.13); }
+    .preview-img {
+      height: 160px;
+      background: linear-gradient(135deg, #EEF1F7, #D8DEE8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      position: relative;
+    }
+    .preview-live {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: #D4EDDA;
+      color: #155724;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .preview-body { padding: 1.2rem; }
+    .preview-cat { font-size: 11px; color: #8896A7; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; margin-bottom: 4px; }
+    .preview-title { font-weight: 600; font-size: 0.95rem; color: #1A2332; margin-bottom: 12px; }
+    .preview-price-row { display: flex; justify-content: space-between; align-items: center; }
+    .preview-price { font-size: 1.2rem; font-weight: 700; color: #E8872A; }
+    .preview-dept { font-size: 12px; color: #8896A7; }
+
+    /* CTA SECTION */
+    .cta-section {
+      background: linear-gradient(135deg, #E8872A, #F5A851);
+      padding: 5rem 4rem;
+      text-align: center;
+    }
+    .cta-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      color: #fff;
+      margin-bottom: 1rem;
+    }
+    .cta-sub { color: rgba(255,255,255,0.85); font-size: 1rem; margin-bottom: 2rem; }
+    .cta-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .cta-btn-white {
+      background: #fff;
+      color: #E8872A;
+      padding: 13px 32px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .cta-btn-white:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .cta-btn-outline {
+      background: transparent;
+      color: #fff;
+      padding: 13px 32px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 2px solid rgba(255,255,255,0.6);
+      transition: all 0.2s;
+    }
+    .cta-btn-outline:hover { background: rgba(255,255,255,0.15); transform: translateY(-2px); }
+
+    /* FOOTER */
+    .footer {
+      background: #111827;
+      color: rgba(255,255,255,0.6);
+      text-align: center;
+      padding: 2rem;
+      font-size: 13px;
+    }
+    .footer strong { color: #F5A851; }
+
+    /* LOGGED IN NAV */
+    .nav-user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255,255,255,0.85);
+      font-size: 14px;
+    }
+
+    @media (max-width: 768px) {
+      .home-nav { padding: 1rem 1.5rem; }
+      .hero-body { padding: 2rem 1.5rem; }
+      .hero-title { font-size: 2.5rem; }
+      .section { padding: 3rem 1.5rem; }
+      .roles-section { padding: 3rem 1.5rem; }
+      .auctions-preview { padding: 3rem 1.5rem; }
+      .cta-section { padding: 3rem 1.5rem; }
+      .hero-stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO SECTION -->
+<section class="hero">
+
+  <!-- Navbar -->
+  <nav class="home-nav">
+    <a href="/" class="home-nav-brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="8" fill="#E8872A"/>
+        <path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/>
+        <circle cx="20" cy="22" r="5" fill="#1B3A6B"/>
+        <rect x="17" y="28" width="6" height="4" rx="1" fill="white"/>
+      </svg>
+      <span class="home-nav-title">College<span>Auct</span></span>
+    </a>
+    <div class="home-nav-links" id="nav-links">
+      <a href="/pages/auctions.html" class="home-nav-link">Browse Auctions</a>
+      <a href="/pages/login.html" class="home-nav-btn outline">Login</a>
+      <a href="/pages/register.html" class="home-nav-btn">Register Free</a>
+    </div>
+  </nav>
+
+  <!-- Hero Body -->
+  <div class="hero-body">
+    <div class="hero-badge">College Asset Management System</div>
+    <h1 class="hero-title">
+      Auction Discarded<br>College Items <span>Transparently</span>
+    </h1>
+    <p class="hero-subtitle">
+      A secure platform where college departments list unused assets,
+      students and staff bid fairly, and institutions generate revenue
+      from idle resources.
+    </p>
+    <div class="hero-btns">
+      <a href="/pages/auctions.html" class="hero-btn-primary">Browse Live Auctions →</a>
+      <a href="/pages/register.html" class="hero-btn-secondary">Create Free Account</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-value">3</div>
+        <div class="hero-stat-label">User Roles</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">100%</div>
+        <div class="hero-stat-label">Transparent Bidding</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">7</div>
+        <div class="hero-stat-label">Item Categories</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">Free</div>
+        <div class="hero-stat-label">To Register</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section">
+  <div class="section-center">
+    <div class="section-badge">How It Works</div>
+    <h2 class="section-title">Simple 4-Step Process</h2>
+    <p class="section-sub">From item submission to final pickup — everything is handled on one platform</p>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <div class="step-title">HOD Submits Item</div>
+      <div class="step-desc">Head of Department lists unused lab equipment, furniture, or electronics with photos and a base price.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <div class="step-title">Admin Verifies</div>
+      <div class="step-desc">Admin reviews the submission, approves it, and schedules the auction with a start and end time.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <div class="step-title">Users Place Bids</div>
+      <div class="step-desc">Registered students and staff browse active auctions and place bids. Outbid users are notified instantly.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <div class="step-title">Winner Pays & Collects</div>
+      <div class="step-desc">Highest bidder wins, submits payment proof, admin verifies and arranges item pickup from the department.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="roles-section">
+  <div class="section-center" style="margin-bottom:3rem">
+    <div class="section-badge" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.8)">Who Can Use It</div>
+    <h2 class="section-title" style="color:#fff">Built for Everyone in College</h2>
+    <p class="section-sub" style="color:rgba(255,255,255,0.65)">Three distinct roles with separate dashboards and access levels</p>
+  </div>
+  <div class="roles-grid">
+    <!-- Admin -->
+    <div class="role-card">
+      <div class="role-icon admin">🔑</div>
+      <div class="role-title">Admin</div>
+      <div class="role-desc">Full control over the platform — manages HODs, verifies items, schedules auctions and handles payments.</div>
+      <div class="role-feature">Approve or reject HOD registrations</div>
+      <div class="role-feature">Verify submitted items</div>
+      <div class="role-feature">Schedule auction timings</div>
+      <div class="role-feature">Verify payment proofs</div>
+      <div class="role-feature">Manage & ban users</div>
+    </div>
+    <!-- HOD -->
+    <div class="role-card">
+      <div class="role-icon hod">🏛️</div>
+      <div class="role-title">Head of Department (HOD)</div>
+      <div class="role-desc">Department heads register, get approved, and submit unused departmental assets for auction.</div>
+      <div class="role-feature">Register with employee ID</div>
+      <div class="role-feature">Submit items with photos</div>
+      <div class="role-feature">Set base & reserve prices</div>
+      <div class="role-feature">Track auction progress</div>
+      <div class="role-feature">Personal HOD dashboard</div>
+      <a href="/pages/hod-register.html" class="role-btn">Register as HOD →</a>
+    </div>
+    <!-- User -->
+    <div class="role-card">
+      <div class="role-icon user">👤</div>
+      <div class="role-title">Students & Staff</div>
+      <div class="role-desc">Any college member can register for free, browse live auctions, and bid on items they want.</div>
+      <div class="role-feature">Browse all active auctions</div>
+      <div class="role-feature">Place bids with min increment</div>
+      <div class="role-feature">Watchlist favorite items</div>
+      <div class="role-feature">Get outbid notifications</div>
+      <div class="role-feature">Submit payment after winning</div>
+      <a href="/pages/register.html" class="role-btn">Register Free →</a>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE AUCTIONS PREVIEW -->
+<section class="auctions-preview">
+  <div class="section-center">
+    <div class="section-badge">Live Now</div>
+    <h2 class="section-title">Sample Auction Listings</h2>
+    <p class="section-sub">This is what active auctions look like. Register to start bidding on real items.</p>
+  </div>
+  <div class="preview-grid">
+    <div class="preview-card">
+      <div class="preview-img">
+        🔬
+        <span class="preview-live">🟢 Live</span>
+      </div>
+      <div class="preview-body">
+        <div class="preview-cat">Laboratory Equipment</div>
+        <div class="preview-title">Olympus CX23 Microscope — Good Condition</div>
+        <div class="preview-price-row">
+          <div><div style="font-size:11px;color:#8896A7;margin-bottom:2px">Current Bid</div><div class="preview-price">₹2,400</div></div>
+          <div class="preview-dept">Science Dept.</div>
+        </div>
+      </div>
+    </div>
+    <div class="preview-card">
+      <div class="preview-img">
+        🖥️
+        <span class="preview-live">🟢 Live</span>
+      </div>
+      <div class="preview-body">
+        <div class="preview-cat">Electronics</div>
+        <div class="preview-title">Dell OptiPlex Desktop Computer (i5, 8GB RAM)</div>
+        <div class="preview-price-row">
+          <div><div style="font-size:11px;color:#8896A7;margin-bottom:2px">Current Bid</div><div class="preview-price">₹5,100</div></div>
+          <div class="preview-dept">CS Dept.</div>
+        </div>
+      </div>
+    </div>
+    <div class="preview-card">
+      <div class="preview-img">
+        🪑
+        <span class="preview-live" style="background:#D1ECF1;color:#0C5460">🕐 Upcoming</span>
+      </div>
+      <div class="preview-body">
+        <div class="preview-cat">Furniture</div>
+        <div class="preview-title">Wooden Student Benches — Set of 10</div>
+        <div class="preview-price-row">
+          <div><div style="font-size:11px;color:#8896A7;margin-bottom:2px">Starting Bid</div><div class="preview-price">₹1,500</div></div>
+          <div class="preview-dept">Admin Block</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <a href="/pages/auctions.html" style="display:inline-block;background:#1B3A6B;color:#fff;padding:13px 32px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;transition:all 0.2s" onmouseover="this.style.background='#2B5AA0'" onmouseout="this.style.background='#1B3A6B'">
+      View All Live Auctions →
+    </a>
+  </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="cta-section">
+  <h2 class="cta-title">Ready to Start Bidding?</h2>
+  <p class="cta-sub">Join the platform — it's free to register and takes less than a minute</p>
+  <div class="cta-btns">
+    <a href="/pages/register.html" class="cta-btn-white">Create Free Account</a>
+    <a href="/pages/auctions.html" class="cta-btn-outline">Browse Auctions First</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <p>© 2024 <strong>CollegeAuct</strong> — E-Auction System for College Discarded Items &nbsp;|&nbsp;
+  <a href="/pages/auctions.html" style="color:#F5A851;text-decoration:none">Auctions</a> &nbsp;·&nbsp;
+  <a href="/pages/login.html" style="color:#F5A851;text-decoration:none">Login</a> &nbsp;·&nbsp;
+  <a href="/pages/register.html" style="color:#F5A851;text-decoration:none">Register</a>
+  </p>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+  // If already logged in, update nav
+  getUser().then(user => {
+    if (!user) return;
+    const nav = document.getElementById('nav-links');
+    if (user.role === 'admin') {
+      nav.innerHTML = `<a href="/pages/auctions.html" class="home-nav-link">Auctions</a>
+        <a href="/pages/admin-dashboard.html" class="home-nav-btn">Admin Panel →</a>`;
+    } else if (user.role === 'hod') {
+      nav.innerHTML = `<a href="/pages/auctions.html" class="home-nav-link">Auctions</a>
+        <a href="/pages/hod-dashboard.html" class="home-nav-btn">HOD Dashboard →</a>`;
+    } else {
+      nav.innerHTML = `<a href="/pages/auctions.html" class="home-nav-link">Auctions</a>
+        <span class="nav-user-info">Hi, ${user.name.split(' ')[0]}</span>
+        <a href="/pages/user-bids.html" class="home-nav-btn outline">My Bids</a>
+        <button onclick="logout()" class="home-nav-btn" style="background:transparent;border:1.5px solid rgba(255,255,255,0.4)">Logout</button>`;
+    }
+  });
+</script>
+</body>
+</html>

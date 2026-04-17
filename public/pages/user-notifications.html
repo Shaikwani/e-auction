@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/auctions.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">Auctions</a>
+    <a href="/pages/user-watchlist.html" class="nav-link">Watchlist</a>
+    <a href="/pages/user-bids.html" class="nav-link">My Bids</a>
+    <a href="/pages/user-notifications.html" class="nav-link" style="background:rgba(255,255,255,0.15);color:#fff">Notifications</a>
+    <a href="/pages/user-profile.html" class="nav-link" id="nav-name"></a>
+    <button onclick="logout()" class="nav-link">Logout</button>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="container page">
+  <div class="page-header"><div><h1 class="page-title">Notifications</h1><p class="page-subtitle">Your alerts and updates</p></div></div>
+  <div id="content"><div class="spinner"></div></div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+const typeColors = { winner: 'var(--success)', bid: 'var(--warning)', auction: 'var(--primary)', system: 'var(--text3)', item: 'var(--primary)' };
+const typeEmoji = { winner: '🏆', bid: '⚡', auction: '🔔', system: '📢', item: '📦' };
+
+async function init() {
+  const user = await requireAuth('user');
+  if (!user) return;
+  document.getElementById('nav-name').textContent = user.name.split(' ')[0];
+  const notifs = await API.get('/api/user/notifications');
+  const el = document.getElementById('content');
+  if (!notifs.length) {
+    el.innerHTML = `<div class="empty-state card" style="padding:3rem">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      <p>No notifications yet.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div style="display:flex;flex-direction:column;gap:0.75rem">${notifs.map(n => `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.2rem 1.4rem;display:flex;gap:1rem;align-items:flex-start;border-left:4px solid ${typeColors[n.type]||'var(--primary)'}">
+      <div style="font-size:1.5rem;line-height:1">${typeEmoji[n.type]||'📢'}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
+          <strong style="color:var(--primary)">${n.title}</strong>
+          <span style="font-size:12px;color:var(--text3);white-space:nowrap">${formatDateTime(n.created_at)}</span>
+        </div>
+        <p style="color:var(--text2);font-size:14px;margin-top:4px">${n.message}</p>
+        ${n.auction_id ? `<a href="/pages/auction-detail.html?id=${n.auction_id}" class="btn btn-outline btn-sm" style="margin-top:8px">View Auction →</a>` : ''}
+      </div>
+    </div>`).join('')}</div>`;
+}
+init();
+</script>
+</body>
+</html>

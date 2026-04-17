@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit Item | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/hod-dashboard.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav"><button onclick="logout()" class="nav-link">Logout</button></nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="admin-layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">HOD Panel</div>
+      <a href="/pages/hod-dashboard.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg> Dashboard</a>
+      <a href="/pages/hod-item-form.html" class="sidebar-link active"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Submit New Item</a>
+      <a href="/pages/hod-items.html" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg> My Items</a>
+    </div>
+    <div class="sidebar-section"><button onclick="logout()" class="sidebar-link"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/></svg> Logout</button></div>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div>
+        <a href="/pages/hod-dashboard.html" class="btn btn-outline btn-sm" style="margin-bottom:0.5rem">← Back</a>
+        <h1 class="page-title" id="form-title">Submit New Item</h1>
+        <p class="page-subtitle">Provide details of the discarded/unused item from your department</p>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem">
+      <div>
+        <form id="itemForm" enctype="multipart/form-data">
+          <div class="card mb-2">
+            <div class="card-header"><span class="card-title">Item Information</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Item Title *</label>
+                <input type="text" id="title" class="form-control" placeholder="e.g. Laboratory Microscope (Olympus CX23)" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Category *</label>
+                  <select id="category_id" class="form-control" required>
+                    <option value="">— Select category —</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Condition *</label>
+                  <select id="condition_status" class="form-control" required>
+                    <option value="good">Good</option>
+                    <option value="fair" selected>Fair</option>
+                    <option value="damaged">Damaged</option>
+                    <option value="refurbished">Refurbished</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Description *</label>
+                <textarea id="description" class="form-control" rows="5" placeholder="Describe the item — current state, defects, model, purchase year, reason for discarding..." required></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-2">
+            <div class="card-header"><span class="card-title">Pricing & Quantity</span></div>
+            <div class="card-body">
+              <div class="form-grid3">
+                <div class="form-group">
+                  <label class="form-label">Base / Starting Price (₹) *</label>
+                  <input type="number" id="base_price" class="form-control" placeholder="e.g. 500" min="1" step="0.01" required>
+                  <div class="form-text">Minimum starting price</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Reserve Price (₹)</label>
+                  <input type="number" id="reserve_price" class="form-control" placeholder="Optional" min="1" step="0.01">
+                  <div class="form-text">Hidden minimum — won't sell below this</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Quantity</label>
+                  <input type="number" id="quantity" class="form-control" value="1" min="1">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-2">
+            <div class="card-header"><span class="card-title">Item Images</span></div>
+            <div class="card-body">
+              <div class="form-grid3">
+                <div class="form-group">
+                  <label class="form-label">Main Image</label>
+                  <input type="file" id="image1" class="form-control" accept="image/*" onchange="previewImage(this,'prev1')">
+                  <img id="prev1" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                  <img id="cur1" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Image 2</label>
+                  <input type="file" id="image2" class="form-control" accept="image/*" onchange="previewImage(this,'prev2')">
+                  <img id="prev2" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                  <img id="cur2" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Image 3</label>
+                  <input type="file" id="image3" class="form-control" accept="image/*" onchange="previewImage(this,'prev3')">
+                  <img id="prev3" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                  <img id="cur3" style="display:none;width:100%;height:80px;object-fit:cover;border-radius:6px;margin-top:6px" alt="">
+                </div>
+              </div>
+              <div class="form-text">Upload up to 3 images. Max 5MB each. Clear photos improve bids!</div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="/pages/hod-dashboard.html" class="btn btn-outline">Cancel</a>
+            <button type="submit" id="submitBtn" class="btn btn-accent btn-lg">Submit for Review</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tips -->
+      <div>
+        <div class="card" style="position:sticky;top:80px">
+          <div class="card-header"><span class="card-title">💡 Tips for Better Bids</span></div>
+          <div class="card-body" style="font-size:13px;color:var(--text2)">
+            <div style="margin-bottom:1rem"><strong style="color:var(--primary)">📷 Photos matter</strong><p style="margin-top:4px">Upload clear, well-lit photos from multiple angles. Show any defects honestly.</p></div>
+            <div style="margin-bottom:1rem"><strong style="color:var(--primary)">📝 Be detailed</strong><p style="margin-top:4px">Include make, model, year, working condition, reason for discarding.</p></div>
+            <div style="margin-bottom:1rem"><strong style="color:var(--primary)">💰 Fair base price</strong><p style="margin-top:4px">Research similar second-hand items. Too high discourages bids.</p></div>
+            <div><strong style="color:var(--primary)">✅ Be honest</strong><p style="margin-top:4px">Accurate condition ratings build trust and prevent disputes.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const editId = new URLSearchParams(window.location.search).get('id');
+let editItem = null;
+
+async function init() {
+  await requireAuth('hod');
+
+  // Load categories
+  const cats = await API.get('/api/hod/categories');
+  const sel = document.getElementById('category_id');
+  cats.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+
+  // Edit mode
+  if (editId) {
+    document.getElementById('form-title').textContent = 'Edit Item';
+    document.getElementById('submitBtn').textContent = 'Update Item';
+    const items = await API.get('/api/hod/items');
+    editItem = items.find(i => i.id == editId);
+    if (!editItem || editItem.admin_status !== 'pending') {
+      showToast('Item cannot be edited', 'error');
+      setTimeout(() => window.location.href = '/pages/hod-items.html', 1500);
+      return;
+    }
+    document.getElementById('title').value = editItem.title;
+    document.getElementById('description').value = editItem.description;
+    document.getElementById('category_id').value = editItem.category_id || '';
+    document.getElementById('condition_status').value = editItem.condition_status;
+    document.getElementById('base_price').value = editItem.base_price;
+    document.getElementById('reserve_price').value = editItem.reserve_price || '';
+    document.getElementById('quantity').value = editItem.quantity;
+    if (editItem.image1) { const i = document.getElementById('cur1'); i.src = editItem.image1; i.style.display = 'block'; }
+    if (editItem.image2) { const i = document.getElementById('cur2'); i.src = editItem.image2; i.style.display = 'block'; }
+    if (editItem.image3) { const i = document.getElementById('cur3'); i.src = editItem.image3; i.style.display = 'block'; }
+  }
+}
+
+document.getElementById('itemForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+
+  const formData = new FormData();
+  formData.append('title', document.getElementById('title').value);
+  formData.append('description', document.getElementById('description').value);
+  formData.append('category_id', document.getElementById('category_id').value);
+  formData.append('condition_status', document.getElementById('condition_status').value);
+  formData.append('base_price', document.getElementById('base_price').value);
+  formData.append('reserve_price', document.getElementById('reserve_price').value || '');
+  formData.append('quantity', document.getElementById('quantity').value);
+  const f1 = document.getElementById('image1').files[0];
+  const f2 = document.getElementById('image2').files[0];
+  const f3 = document.getElementById('image3').files[0];
+  if (f1) formData.append('image1', f1);
+  if (f2) formData.append('image2', f2);
+  if (f3) formData.append('image3', f3);
+
+  let r;
+  if (editId) {
+    r = await API.put(`/api/hod/items/${editId}`, formData);
+  } else {
+    r = await API.post('/api/hod/items', formData);
+  }
+
+  if (r.success || r.message) {
+    showToast(editId ? 'Item updated!' : 'Item submitted for review!', 'success');
+    setTimeout(() => window.location.href = '/pages/hod-dashboard.html', 1200);
+  } else {
+    showToast(r.error || 'Failed to submit', 'error');
+    btn.textContent = editId ? 'Update Item' : 'Submit for Review';
+    btn.disabled = false;
+  }
+});
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Won Auctions | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/auctions.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">Auctions</a>
+    <a href="/pages/user-bids.html" class="nav-link">My Bids</a>
+    <a href="/pages/user-won.html" class="nav-link" style="background:rgba(255,255,255,0.15);color:#fff">Won</a>
+    <a href="/pages/user-notifications.html" class="nav-link">Notifications</a>
+    <a href="/pages/user-profile.html" class="nav-link" id="nav-name"></a>
+    <button onclick="logout()" class="nav-link">Logout</button>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="container page">
+  <div class="page-header"><div><h1 class="page-title">Won Auctions</h1><p class="page-subtitle">Complete payment for items you have won</p></div></div>
+  <div id="content"><div class="spinner"></div></div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const statusMap = { pending: 'warning', submitted: 'scheduled', verified: 'approved' };
+let wonItems = [];
+
+async function init() {
+  const user = await requireAuth('user');
+  if (!user) return;
+  document.getElementById('nav-name').textContent = user.name.split(' ')[0];
+  wonItems = await API.get('/api/user/won');
+  render();
+}
+
+function render() {
+  const el = document.getElementById('content');
+  if (!wonItems.length) {
+    el.innerHTML = `<div class="empty-state card" style="padding:3rem">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+      <p>You have not won any auctions yet.</p>
+      <a href="/pages/auctions.html?status=active" class="btn btn-accent">Browse Active Auctions</a></div>`;
+    return;
+  }
+
+  el.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.5rem">${wonItems.map((item, idx) => `
+    <div class="card">
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:80px 1fr auto;gap:1.2rem;align-items:start">
+          ${item.image1 ? `<img src="${item.image1}" style="width:80px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">` : `<div style="width:80px;height:70px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px">📦</div>`}
+          <div>
+            <h3 style="color:var(--primary);margin-bottom:4px">${item.title}</h3>
+            <div style="font-size:13px;color:var(--text3)">
+              Winning Bid: <strong class="text-accent">₹${Number(item.winning_bid).toLocaleString('en-IN')}</strong> ·
+              Ended: ${formatDate(item.end_time)}
+            </div>
+          </div>
+          <span class="badge status-${statusMap[item.payment_status]||'warning'}" style="font-size:13px;padding:5px 14px">
+            Payment: ${item.payment_status||'pending'}
+          </span>
+        </div>
+        <hr class="divider">
+        ${paymentSection(item, idx)}
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function paymentSection(item, idx) {
+  const ps = item.payment_status;
+  if (!ps || ps === 'pending') {
+    return `<h4 style="color:var(--primary);margin-bottom:1rem;font-size:0.95rem">Submit Payment Details</h4>
+    <form onsubmit="submitPayment(event, ${item.id}, ${idx})">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select name="payment_method" class="form-control" required>
+            <option value="">— Select —</option>
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Transaction Reference / UPI ID</label>
+          <input type="text" name="payment_reference" class="form-control" placeholder="e.g. UPI/TXN/12345678">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Upload Payment Proof (screenshot/receipt)</label>
+        <input type="file" name="payment_proof" class="form-control" accept="image/*,.pdf">
+      </div>
+      <button type="submit" class="btn btn-success">Submit Payment →</button>
+    </form>`;
+  }
+  if (ps === 'submitted') {
+    return `<div class="alert alert-info">⏳ Payment submitted. Admin will verify within 1-2 business days.<br><strong>Amount Due: ₹${Number(item.pay_amount).toLocaleString('en-IN')}</strong></div>`;
+  }
+  if (ps === 'verified') {
+    return `<div class="alert alert-success">✅ Payment verified! Please contact admin or HOD to arrange item pickup.<br><strong>Amount Paid: ₹${Number(item.pay_amount).toLocaleString('en-IN')}</strong></div>`;
+  }
+  return '';
+}
+
+async function submitPayment(e, auctionId, idx) {
+  e.preventDefault();
+  const form = e.target;
+  const formData = new FormData(form);
+  const btn = form.querySelector('button[type="submit"]');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+  const r = await API.post(`/api/user/payment/${auctionId}/submit`, formData);
+  if (r.success) {
+    showToast('Payment details submitted!', 'success');
+    wonItems = await API.get('/api/user/won');
+    render();
+  } else {
+    showToast(r.error || 'Failed to submit', 'error');
+    btn.textContent = 'Submit Payment →'; btn.disabled = false;
+  }
+}
+init();
+</script>
+</body>
+</html>

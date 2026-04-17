@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bids | CollegeAuct</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="/pages/auctions.html" class="navbar-brand">
+    <svg class="navbar-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#E8872A"/><path d="M8 28L20 10L32 28H8Z" fill="white" opacity="0.9"/><circle cx="20" cy="22" r="5" fill="#1B3A6B"/><rect x="17" y="28" width="6" height="4" rx="1" fill="white"/></svg>
+    <span class="navbar-title">College<span>Auct</span></span>
+  </a>
+  <nav class="navbar-nav">
+    <a href="/pages/auctions.html" class="nav-link">Auctions</a>
+    <a href="/pages/user-watchlist.html" class="nav-link">Watchlist</a>
+    <a href="/pages/user-bids.html" class="nav-link" style="background:rgba(255,255,255,0.15);color:#fff">My Bids</a>
+    <a href="/pages/user-notifications.html" class="nav-link">Notifications</a>
+    <a href="/pages/user-profile.html" class="nav-link" id="nav-name"></a>
+    <button onclick="logout()" class="nav-link">Logout</button>
+  </nav>
+</nav>
+<div id="toast-container" class="toast-container"></div>
+<div class="container page">
+  <div class="page-header">
+    <div><h1 class="page-title">My Bids</h1><p class="page-subtitle">Track all auctions you have participated in</p></div>
+    <a href="/pages/auctions.html" class="btn btn-primary">Browse More Auctions</a>
+  </div>
+  <div id="content"><div class="spinner"></div></div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  const user = await requireAuth('user');
+  if (!user) return;
+  document.getElementById('nav-name').textContent = user.name.split(' ')[0];
+  const bids = await API.get('/api/user/bids');
+  const el = document.getElementById('content');
+  if (!bids.length) {
+    el.innerHTML = `<div class="card"><div class="empty-state" style="padding:3rem">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <p>No bids placed yet.</p><a href="/pages/auctions.html" class="btn btn-accent">Browse Active Auctions</a></div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Item</th><th>Your Bid</th><th>Current / Final</th><th>Status</th><th>Result</th><th>Actions</th></tr></thead>
+    <tbody>${bids.map(b => {
+      const isWinning = b.amount >= b.current_price;
+      const isWon = b.auction_status === 'ended' && b.winner_id === user.id;
+      const isLost = b.auction_status === 'ended' && b.winner_id !== user.id;
+      return `<tr>
+        <td><div class="d-flex align-center gap-1">
+          ${b.image1 ? `<img src="${b.image1}" style="width:48px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">` : `<div style="width:48px;height:40px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px">📦</div>`}
+          <div><strong>${b.title.substring(0,36)}${b.title.length>36?'...':''}</strong><br><small class="text-muted">${formatDateTime(b.bid_time)}</small></div>
+        </div></td>
+        <td class="fw-600 text-accent">₹${Number(b.amount).toLocaleString('en-IN')}</td>
+        <td class="fw-600">₹${Number(b.current_price).toLocaleString('en-IN')}</td>
+        <td><span class="badge status-${b.auction_status}">${b.auction_status}</span></td>
+        <td>${b.auction_status==='active' ? (isWinning ? '<span class="badge status-approved">Leading</span>' : '<span class="badge status-rejected">Outbid</span>') : isWon ? '<span class="badge status-approved">🏆 Won</span>' : isLost ? '<span class="badge status-rejected">Lost</span>' : '—'}</td>
+        <td><div class="d-flex gap-1">
+          <a href="/pages/auction-detail.html?id=${b.auction_id}" class="btn btn-outline btn-sm">View</a>
+          ${b.auction_status==='active' && !isWinning ? `<a href="/pages/auction-detail.html?id=${b.auction_id}" class="btn btn-accent btn-sm">Bid Again</a>` : ''}
+          ${isWon ? `<a href="/pages/user-won.html" class="btn btn-success btn-sm">Pay</a>` : ''}
+        </div></td>
+      </tr>`;
+    }).join('')}</tbody></table></div></div>`;
+}
+init();
+</script>
+</body>
+</html>
